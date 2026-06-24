@@ -103,6 +103,7 @@ export default function MonthCalendar({
   onMonthChange,
 }: Props) {
   const role = useAppStore((s) => s.role);
+  const employeeId = useAppStore((s) => s.employeeId);
   const stationId = stationName;
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -542,7 +543,14 @@ export default function MonthCalendar({
 
                           <div className="shift-employees-dark">
                             {dayAssignments.map((assignment) => (
-                              <div key={assignment.id} className="shift-employee-item-dark">
+                              <div
+  key={assignment.id}
+  className={
+    assignment.employee_id === employeeId
+      ? "shift-employee-item-own"
+      : "shift-employee-item-dark"
+  }
+>
                                 <div className="shift-employee-name-dark">
                                   {getEmployeeName(assignment.employee_id)}
                                 </div>

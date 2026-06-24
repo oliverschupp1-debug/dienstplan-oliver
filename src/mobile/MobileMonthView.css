@@ -104,6 +104,21 @@
   text-overflow: ellipsis;
 }
 
+.mobile-month-emp-pill-own {
+  display: block;
+  min-width: 0;
+  background: #22c55e;
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 2px 5px;
+  font-size: 9px;
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .mobile-month-holiday-bg {
   border-color: #ef4444;
 }

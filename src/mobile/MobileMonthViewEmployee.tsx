@@ -5,6 +5,7 @@ import { isHoliday } from "../calendar/holidays";
 import { getShiftModelForStation } from "../shiftModelsDefault";
 import { useEmployees } from "../hooks/useEmployees";
 import "./MobileMonthView.css";
+import { useAppStore } from "../store/useAppStore";
 
 type Employee = {
   id: string;
@@ -91,6 +92,9 @@ function StationMonth({
   employees: Employee[];
 }) {
   const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
+  const employeeId = useAppStore(
+  (s) => s.employeeId
+);
 
   const shiftModel = getShiftModelForStation(stationId);
   const { assignments } = useAssignments(stationId);
@@ -156,20 +160,22 @@ function StationMonth({
             normalizeShiftName(assignment.shift_name) ===
               normalizeShiftName(storedShiftName)
         )
-        .map((assignment) => ({
-          id: assignment.id,
-          employeeName: getEmployeeName(assignment.employee_id),
-        }));
+       .map((assignment) => ({
+  id: assignment.id,
+  employeeId: assignment.employee_id,
+  employeeName: getEmployeeName(assignment.employee_id),
+}));
 
       const overridePeople =
-        shift.employee && shift.employee.trim() !== ""
-          ? [
-              {
-                id: `${day.iso}-${stationId}-${shift.name.startsWith("Ersatz") ? "Ersatz" : shift.name}-${shift.employee}`,
-                employeeName: shift.employee,
-              },
-            ]
-          : [];
+  shift.employee && shift.employee.trim() !== ""
+    ? [
+        {
+          id: `${day.iso}-${stationId}-${shift.name.startsWith("Ersatz") ? "Ersatz" : shift.name}-${shift.employee}`,
+          employeeId: "",
+          employeeName: shift.employee,
+        },
+      ]
+    : [];
 
       return {
         shiftName: shift.name,
@@ -204,12 +210,13 @@ function StationMonth({
             const outside = day.date.getMonth() !== month;
 
             const compactAssignments = getDayAssignments(day).flatMap((shift) =>
-              shift.assignments.map((assignment) => ({
-                id: assignment.id,
-                shiftName: shift.shiftName,
-                employeeName: assignment.employeeName,
-              }))
-            );
+  shift.assignments.map((assignment) => ({
+    id: assignment.id,
+    employeeId: assignment.employeeId,
+    shiftName: shift.shiftName,
+    employeeName: assignment.employeeName,
+  }))
+);
 
             return (
               <button
@@ -232,9 +239,15 @@ function StationMonth({
                   {compactAssignments.map((item) => (
                     <div key={item.id} className="mobile-month-assignment">
                       <strong>{item.shiftName.slice(0, 1)}</strong>
-                      <span className="mobile-month-emp-pill">
-                        {item.employeeName}
-                      </span>
+                      <span
+                       className={
+                        item.employeeId === employeeId
+                         ? "mobile-month-emp-pill-own"
+                          : "mobile-month-emp-pill"
+                      }
+                    >
+                      {item.employeeName}
+                    </span>
                     </div>
                   ))}
 
