@@ -275,9 +275,9 @@
 
 /* PRINT LAYOUT: eigener, nicht-interaktiver Ausdruck */
 @media print {
-  @page {
+@page {
   size: A4 landscape;
-  margin: 26mm 5mm 5mm 5mm;
+  margin: 10mm 5mm 5mm 5mm;
 }
 
   html,
@@ -326,8 +326,8 @@
     font-family: Arial, sans-serif;
     
   }
-  .print-calendar {
-  padding-top: 8mm;
+  ..print-calendar {
+  padding-top: 0;
 }
 
   .print-title {
@@ -356,7 +356,7 @@
   .print-grid {
     display: grid;
     grid-template-columns: 8mm repeat(7, 1fr);
-    grid-auto-rows: 35mm;
+    grid-auto-rows: minmax(32mm, auto);
     border-left: 1px solid #222;
   }
 
@@ -376,7 +376,7 @@
 
   .print-cell {
     padding: 1mm;
-    overflow: hidden;
+    overflow: visible;
     color: black !important;
     background: white !important;
   }
