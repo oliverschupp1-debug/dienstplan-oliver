@@ -7,6 +7,7 @@ import { normalizeShiftName } from "../utils/normalizeShiftName";
 type Employee = {
   id: string;
   name: string | null;
+  station_id: string;
 };
 
 type Assignment = {
@@ -82,7 +83,7 @@ export function useAllMonthlyHours(
 
       const { data: stationEmployees } = await supabase
         .from("employees")
-        .select("id, name")
+        .select("id, name, station_id")
         .eq("station_id", stationId);
 
       const { data: accessRows } = await supabase
@@ -99,7 +100,7 @@ export function useAllMonthlyHours(
       if (extraEmployeeIds.length > 0) {
         const { data } = await supabase
           .from("employees")
-          .select("id, name")
+          .select("id, name, station_id")
           .in("id", extraEmployeeIds);
 
         extraEmployees = (data ?? []) as Employee[];
@@ -128,13 +129,18 @@ export function useAllMonthlyHours(
         .in("employee_id", visibleEmployeeIds);
 
       const relevantStationIds = Array.from(
-        new Set([
-          stationId,
-          ...((employeeAccessRows ?? []).map(
-            (row) => row.station_id as string
-          ) ?? []),
-        ])
-      );
+  new Set([
+    stationId,
+
+    ...visibleEmployees
+      .map((employee) => employee.station_id)
+      .filter(Boolean),
+
+    ...((employeeAccessRows ?? []).map(
+      (row) => row.station_id as string
+    ) ?? []),
+  ])
+);
 
       const { data: assignments, error: assignmentsError } = await supabase
         .from("assignments")
