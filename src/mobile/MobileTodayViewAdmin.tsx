@@ -4,7 +4,7 @@ import { useEmployees } from "../hooks/useEmployees";
 import { useOverrides } from "../useOverrides";
 import { useAbsences } from "../hooks/useAbsences";
 import { isHoliday } from "../calendar/holidays";
-import { getShiftModelForStation } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
 import "./MobileTodayView.css";
 
 type Props = {
@@ -73,7 +73,8 @@ export default function MobileTodayViewAdmin({ stationName }: Props) {
   const { overrides } = useOverrides(stationId);
   const { absences } = useAbsences(stationId);
 
-  const shiftModel = getShiftModelForStation(stationId);
+  const resolveModel = useShiftModels(s => s.resolve);
+  const shiftModel = resolveModel(stationId, iso);
 
   const holiday = isHoliday(iso);
   const holidayName = holiday?.name ?? undefined;
@@ -90,7 +91,7 @@ export default function MobileTodayViewAdmin({ stationName }: Props) {
       }));
     }
 
-    if (holidayName && shiftModel.holiday.length > 0) return shiftModel.holiday;
+    if (holidayName) return shiftModel.holiday;
     if (weekdayIndex === 6) return shiftModel.sunday;
     if (weekdayIndex === 5) return shiftModel.saturday;
 

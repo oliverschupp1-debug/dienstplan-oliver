@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useAssignments } from "../useAssignments";
 import { useOverrides } from "../useOverrides";
-import { getShiftModelForStation } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
 import { isHoliday } from "../calendar/holidays";
 import { useEmployees } from "../hooks/useEmployees";
 import "./MobileTodayView.css";
@@ -67,7 +67,8 @@ function StationDay({
   const { assignments } = useAssignments(stationId);
   const { overrides } = useOverrides(stationId);
 
-  const model = getShiftModelForStation(stationId);
+  const resolveModel = useShiftModels(s => s.resolve);
+  const model = resolveModel(stationId, iso);
   const holiday = isHoliday(iso);
   const holidayName = holiday?.name ?? undefined;
 
@@ -86,7 +87,7 @@ function StationDay({
     }
 
     const baseShifts =
-      holidayName && model.holiday.length > 0
+      holidayName
         ? model.holiday
         : weekdayIndex === 6
         ? model.sunday

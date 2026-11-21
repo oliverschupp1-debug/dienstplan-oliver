@@ -1,5 +1,6 @@
 // src/utils/hoursUtils.ts
 import { getShiftModelForStation } from "../shiftModelsDefault";
+import type { ModelResolver } from "./shiftModels";
 import { isHoliday } from "../calendar/holidays";
 import { durationHours } from "./time";
 import { normalizeShiftName } from "./normalizeShiftName";
@@ -19,16 +20,18 @@ function getWeekdayIndex(date: Date): number {
 
 export function calculateHoursForAssignments(
   stationId: string,
-  assignments: AssignmentLike[]
+  assignments: AssignmentLike[],
+  resolve: ModelResolver = getShiftModelForStation
 ): number {
   if (!stationId || !assignments || assignments.length === 0) return 0;
 
   const safeStation = (stationId ?? "").toLowerCase();
-  const model = getShiftModelForStation(safeStation);
+
 
   let total = 0;
 
   for (const a of assignments) {
+    const model = resolve(safeStation, a.date);
     const date = new Date(`${a.date}T12:00:00`);
     const iso = a.date;
     const holiday = isHoliday(iso);

@@ -1,0 +1,14 @@
+.model-admin { max-width: 980px; margin: 0 auto; padding: 24px; color: var(--text); }
+.model-admin p { line-height: 1.5; }
+.model-admin fieldset { border: 0; padding: 12px 0; min-width: 0; }
+.model-admin label { display: inline-flex; flex-direction: column; gap: 6px; margin: 6px; }
+.model-admin input,.model-admin select,.model-admin button { padding: 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: var(--panel); }
+.model-admin button { cursor: pointer; margin: 6px; }
+.model-admin button:disabled { opacity: .5; }
+.model-admin section { margin: 22px 0; padding: 16px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; }
+.model-shift { display: flex; align-items: end; flex-wrap: wrap; }
+.model-shift input[inputmode] { width: 90px; }
+.model-admin input[aria-invalid=true] { border-color: #e5484d; }
+.model-admin details { overflow-wrap: anywhere; }
+.model-admin-nav { padding: 10px 20px; }
+@media print { .model-admin-nav { display: none; } }

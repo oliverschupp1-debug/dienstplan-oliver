@@ -3,7 +3,7 @@ import { useAssignments } from "../useAssignments";
 import { useEmployees } from "../hooks/useEmployees";
 import { useOverrides } from "../useOverrides";
 import { isHoliday } from "../calendar/holidays";
-import { getShiftModelForStation } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
 import { useAbsences } from "../hooks/useAbsences";
 import "./MobileMonthView.css";
 
@@ -55,7 +55,7 @@ export default function MobileMonthViewAdmin({
   const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
 
   const stationId = stationName;
-  const shiftModel = getShiftModelForStation(stationId);
+  const resolveModel = useShiftModels(s => s.resolve);
 
   const { employees } = useEmployees(stationId);
   const safeEmployees = Array.isArray(employees)
@@ -146,8 +146,9 @@ export default function MobileMonthViewAdmin({
 
     const jsDay = date.getDay();
 
+    const shiftModel = resolveModel(stationId ?? "", iso);
     const baseShifts =
-      holidayName && shiftModel.holiday.length > 0
+      holidayName
         ? shiftModel.holiday
         : jsDay === 0
         ? shiftModel.sunday

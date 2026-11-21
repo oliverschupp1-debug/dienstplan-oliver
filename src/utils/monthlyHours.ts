@@ -1,6 +1,7 @@
 import { calculateHoursForAssignments } from "./hoursUtils";
 import { normalizeShiftName } from "./normalizeShiftName";
 import { durationHours } from "./time";
+import type { ModelResolver } from "./shiftModels";
 export type Employee = {
   id: string;
   name: string | null;
@@ -31,7 +32,7 @@ export type OverrideShift = {
   employee: string | null;
 };
 
-export function calculateMonthlyHours(visibleEmployees: Employee[], assignments: Assignment[], dayOverrides: DayOverride[], overrideShifts: OverrideShift[]) {
+export function calculateMonthlyHours(visibleEmployees: Employee[], assignments: Assignment[], dayOverrides: DayOverride[], overrideShifts: OverrideShift[], resolve?: ModelResolver) {
   const overrideInfoById = new Map<
     string,
     { date: string; stationId: string }
@@ -107,7 +108,7 @@ export function calculateMonthlyHours(visibleEmployees: Employee[], assignments:
     let total = 0;
 
     for (const [assignmentStationId, list] of Object.entries(byStation)) {
-      total += calculateHoursForAssignments(assignmentStationId, list);
+      total += calculateHoursForAssignments(assignmentStationId, list, resolve);
     }
 
     result[employeeId] = Number(total.toFixed(2));

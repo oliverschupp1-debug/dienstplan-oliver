@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useAssignments } from "../useAssignments";
 import { useOverrides } from "../useOverrides";
 import { isHoliday } from "../calendar/holidays";
-import { getShiftModelForStation } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
 import { useEmployees } from "../hooks/useEmployees";
 import "./MobileMonthView.css";
 import { useAppStore } from "../store/useAppStore";
@@ -96,7 +96,7 @@ function StationMonth({
   (s) => s.employeeId
 );
 
-  const shiftModel = getShiftModelForStation(stationId);
+  const resolveModel = useShiftModels(s => s.resolve);
   const { assignments } = useAssignments(stationId);
   const { overrides } = useOverrides(stationId);
   const { employees: stationEmployees } = useEmployees(stationId);
@@ -118,8 +118,9 @@ function StationMonth({
 
     const jsDay = date.getDay();
 
+    const shiftModel = resolveModel(stationId ?? "", iso);
     const baseShifts =
-      holidayName && shiftModel.holiday.length > 0
+      holidayName
         ? shiftModel.holiday
         : jsDay === 0
         ? shiftModel.sunday

@@ -2,7 +2,7 @@
 import { useState, useMemo } from "react";
 import { generateCalendar } from "../calendar/calendarUtils";
 import { useAssignments } from "../useAssignments";
-import { getShiftModelForStation } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
 import { isHoliday } from "../calendar/holidays";
 import { useTouchNavigation } from "../useTouchNavigation";
 import { useOverrides } from "../useOverrides";
@@ -32,7 +32,7 @@ export default function MobileMonthView({ stationName, employees }: Props) {
 
   const weeks = useMemo(() => generateCalendar(year, month), [year, month]);
 
-  const model = getShiftModelForStation(safeStation);
+  const resolveModel = useShiftModels(s => s.resolve);
 
   useTouchNavigation({
     onSwipeLeft: () => setMonth((m) => (m === 11 ? 0 : m + 1)),
@@ -81,6 +81,7 @@ export default function MobileMonthView({ stationName, employees }: Props) {
             const weekdayIndex = day.weekday;
 
             // ⭐ Standardmodell bestimmen
+            const model = resolveModel(safeStation, iso);
             let baseShifts: any[] = [];
             if (model) {
               if (holiday?.name) baseShifts = model.holiday;

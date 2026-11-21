@@ -44,3 +44,22 @@ if(process.env.DECEMBER_AUDIT) test('December snapshot: removal on 14 December c
  const after=calculateMonthlyHours(e,x.december_assignments.filter(a=>a.employee_id!==id||a.date!=='2026-12-14'),x.december_overrides,x.december_shifts)[id];
  assert.equal(total,157.5);assert.equal(after,150);console.log({decemberHours:total,afterSimulatedRemoval:after});
 });
+const {createModelResolver}=load('src/utils/shiftModels.ts');
+const {getShiftModelForStation}=load('src/shiftModelsDefault.ts');
+test('dated model resolution protects planned days, year boundary and all day kinds',()=>{
+ const old=getShiftModelForStation('seelbach');
+ const next=structuredClone(old);next.weekdays=[{name:'Früh',start:'05:30',end:'13:00'},{name:'Mittel',start:'13:00',end:'18:00'},{name:'Spät',start:'18:00',end:'21:30'}];
+ const versions=[{id:'a',version_no:1,station_id:'seelbach',valid_from:'0001-01-01',model:old},{id:'b',version_no:2,station_id:'seelbach',valid_from:'2027-01-01',model:next}];
+ const resolve=createModelResolver(versions,[{station_id:'seelbach',date:'2027-01-05',model:old}]);
+ assert.deepEqual(resolve('seelbach','2026-12-31'),old);
+ assert.deepEqual(resolve('seelbach','2027-01-04'),next);
+ assert.deepEqual(resolve('seelbach','2027-01-05'),old);
+ const hours=(date,shift_name='Früh')=>calculateHoursForAssignments('seelbach',[{station_id:'seelbach',date,shift_name}],resolve);
+ assert.equal(hours('2026-12-31'),6.5);assert.equal(hours('2027-01-04'),7.5);assert.equal(hours('2027-01-05'),6.5);
+ assert.equal(hours('2027-01-01'),4.5);assert.equal(hours('2027-01-02'),4.5);assert.equal(hours('2027-01-03'),4.5);
+ assert.equal(hours('2027-01-04','Spät'),3.5);
+ const revised=structuredClone(next);revised.weekdays[0].end='14:00';
+ const latest=createModelResolver([...versions,{id:'c',version_no:3,station_id:'seelbach',valid_from:'2027-01-01',model:revised}],[{station_id:'seelbach',date:'2027-01-05',model:old}]);
+ assert.equal(latest('seelbach','2027-01-04').weekdays[0].end,'14:00');assert.deepEqual(latest('seelbach','2027-01-05'),old);
+ assert.throws(()=>resolve('other','2027-01-04'));
+});

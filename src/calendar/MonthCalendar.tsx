@@ -5,7 +5,8 @@ import type { DragEvent } from "react";
 
 import { generateCalendar } from "./calendarUtils";
 import OverridePanel from "../components/OverridePanel";
-import { getShiftModelForStation, type Shift } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
+import type { Shift } from "../shiftModelsDefault";
 import { supabase } from "../lib/supabaseClient";
 import { assignmentsChanged, onAssignmentsChanged } from "../events";
 import { useAppStore } from "../store/useAppStore";
@@ -117,7 +118,7 @@ export default function MonthCalendar({
 
   const calendar = useMemo(() => generateCalendar(year, month), [year, month]);
 
-  const model = useMemo(() => getShiftModelForStation(stationId), [stationId]);
+  const resolveModel = useShiftModels(s => s.resolve);
 
   const overrideByDate = useMemo(() => {
     const map = new Map<string, DayOverride>();
@@ -274,6 +275,7 @@ export default function MonthCalendar({
   }
 
   function getBaseShiftsForDay(day: any) {
+    const model = resolveModel(stationId, day.iso);
     if (day.isHoliday) return model.holiday;
     if (day.isSunday) return model.sunday;
     if (day.isSaturday) return model.saturday;

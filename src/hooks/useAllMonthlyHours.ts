@@ -5,8 +5,10 @@ import { calculateMonthlyHours } from '../utils/monthlyHours';
 import type { Employee, Assignment, DayOverride, OverrideShift } from '../utils/monthlyHours';
 import { onAssignmentsChanged } from '../events';
 
+import { useShiftModels } from "../store/useShiftModels";
 type Access = { employee_id: string; station_id: string };
 export function useAllMonthlyHours(stationId: string | null, year: number, month: number, reloadFlag: number) {
+  const resolve = useShiftModels(s => s.resolve);
   const [hoursMap, setHoursMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,13 +40,13 @@ export function useAllMonthlyHours(stationId: string | null, year: number, month
         for (let offset = 0; offset < days.length; offset += 100) {
           shifts.push(...await readRows<OverrideShift>(supabase.from('override_shifts').select('override_id,name,start_time,end_time,employee').in('override_id', days.slice(offset, offset + 100).map(d => d.id)).order('id')));
         }
-        if (!cancelled) setHoursMap(calculateMonthlyHours(employees, assignments, days, shifts));
+        if (!cancelled) setHoursMap(calculateMonthlyHours(employees, assignments, days, shifts, resolve));
       } catch (cause) {
         if (!cancelled) { setHoursMap({}); setError(cause instanceof Error ? cause.message : 'Stunden konnten nicht vollständig geladen werden.'); }
       } finally { if (!cancelled) setLoading(false); }
     }
     load();
     return () => { cancelled = true; };
-  }, [stationId, year, month, reloadFlag, revision]);
+  }, [stationId, year, month, reloadFlag, revision, resolve]);
   return { hoursMap, loading, error };
 }

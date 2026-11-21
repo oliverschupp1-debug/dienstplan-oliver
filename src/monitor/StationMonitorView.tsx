@@ -5,7 +5,7 @@ import { useAssignments } from "../useAssignments";
 import { useEmployees } from "../hooks/useEmployees";
 import { useOverrides } from "../useOverrides";
 import { isHoliday } from "../calendar/holidays";
-import { getShiftModelForStation } from "../shiftModelsDefault";
+import { useShiftModels } from "../store/useShiftModels";
 import { supabase } from "../lib/supabaseClient";
 import "./StationMonitorView.css";
 
@@ -158,7 +158,7 @@ export default function StationMonitorView() {
     };
   }, [stationId, reload, reloadOverrides, reloadEmployees]);
 
-  const model = getShiftModelForStation(stationId ?? "");
+  const resolveModel = useShiftModels(s => s.resolve);
 
   function getEmployeeName(employeeId: string) {
     return (
@@ -185,8 +185,9 @@ export default function StationMonitorView() {
       }));
     }
 
+    const model = resolveModel(stationId ?? "", iso);
     const baseShifts =
-      holidayName && model.holiday.length > 0
+      holidayName
         ? model.holiday
         : weekdayIndex === 6
         ? model.sunday
@@ -230,7 +231,7 @@ export default function StationMonitorView() {
 
   const todayShifts = useMemo(
     () => getShiftsForDate(now),
-    [now, overrides, model]
+    [now, overrides, resolveModel, stationId]
   );
 
   const weekDays = useMemo(() => {
