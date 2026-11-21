@@ -168,6 +168,7 @@ export default function StationMonitorView() {
   }
 
   function getShiftsForDate(date: Date) {
+    if (!stationId) return [];
     const dayIso = getLocalISO(date);
     const holiday = isHoliday(dayIso);
     const holidayName = holiday?.name ?? undefined;
@@ -185,7 +186,7 @@ export default function StationMonitorView() {
       }));
     }
 
-    const model = resolveModel(stationId ?? "", iso);
+    const model = resolveModel(stationId, dayIso);
     const baseShifts =
       holidayName
         ? model.holiday
