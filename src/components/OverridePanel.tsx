@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../lib/supabaseClient";
-import { assignmentsChanged } from "../events";
+import { writeSchedule, showSaveError } from "../lib/scheduling";
+import { useEmployees } from "../hooks/useEmployees";
+import { normalizeTime } from "../utils/time";
+import TimeInput from "./TimeInput";
 import "./OverridePanel.css";
 
 type ShiftRow = {
-  id?: number;
+  id?: string;
   name: string;
   start_time: string;
   end_time: string;
   employee?: string | null;
-};
-
-type Employee = {
-  id: string;
-  name: string;
 };
 
 type Props = {
@@ -26,9 +24,11 @@ const ORDER = ["Früh", "Früh 2", "Mittel", "Spät"];
 
 export default function OverridePanel({ date, stationName, onClose }: Props) {
   const [note, setNote] = useState("");
-  const [overrideId, setOverrideId] = useState<number | null>(null);
+  const [revision, setRevision] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [shifts, setShifts] = useState<ShiftRow[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const { employees } = useEmployees(stationName);
   const [dragActive, setDragActive] = useState<number | null>(null);
 
   const defaultShifts: ShiftRow[] = [
@@ -46,43 +46,20 @@ export default function OverridePanel({ date, stationName, onClose }: Props) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     async function load() {
-      const { data: empData } = await supabase
-        .from("employees")
-        .select("id,name")
-        .eq("station_id", stationName)
-        .order("name", { ascending: true });
-
-      setEmployees(empData ?? []);
-
-      const { data: dayRows } = await supabase
-        .from("day_overrides")
-        .select("*")
-        .eq("station_id", stationName)
-        .eq("date", date)
-        .order("id", { ascending: false })
-        .limit(1);
-
-      if (!dayRows || dayRows.length === 0) {
-        setNote("");
-        setOverrideId(null);
-        setShifts(defaultShifts);
-        return;
-      }
-
-      const day = dayRows[0];
-      setNote(day.note ?? "");
-      setOverrideId(day.id);
-
-      const { data: shiftRows } = await supabase
-        .from("override_shifts")
-        .select("*")
-        .eq("override_id", day.id);
-
-      setShifts(shiftRows && shiftRows.length > 0 ? shiftRows : defaultShifts);
+      setRevision(null);
+      setLoadError(null);
+      const { data, error } = await supabase.rpc('schedule_day', { p_station: stationName, p_date: date });
+      if (cancelled) return;
+      if (error) { setLoadError(error.message); return; }
+      if (data.days.length > 1) { setLoadError('Mehrere Overrides für diesen Tag gefunden. Bitte zuerst vom Admin prüfen lassen.'); return; }
+      setNote(data.days[0]?.note ?? '');
+      setShifts(data.shifts.length ? data.shifts : defaultShifts);
+      setRevision(data.revision);
     }
-
     load();
+    return () => { cancelled = true; };
   }, [date, stationName]);
 
   function updateShift(index: number, field: keyof ShiftRow, value: string | null) {
@@ -126,98 +103,19 @@ export default function OverridePanel({ date, stationName, onClose }: Props) {
     setShifts((prev) => prev.filter((_, i) => i !== index));
   }
 
-  async function handleSave() {
-    const validShifts = shifts.filter(
-      (s) => s.start_time.trim() !== "" && s.end_time.trim() !== ""
-    );
-
-    const emptyNote = note.trim() === "";
-
-    const { data: existingRows } = await supabase
-      .from("day_overrides")
-      .select("id")
-      .eq("station_id", stationName)
-      .eq("date", date)
-      .order("id", { ascending: false });
-
-    const existingIds = (existingRows ?? []).map((row) => row.id);
-    let activeOverrideId = overrideId ?? existingIds[0] ?? null;
-
-    if (validShifts.length === 0 && emptyNote) {
-      if (existingIds.length > 0) {
-        await supabase.from("override_shifts").delete().in("override_id", existingIds);
-        await supabase.from("day_overrides").delete().in("id", existingIds);
-      }
-
-      assignmentsChanged();
-      onClose();
-      return;
-    }
-
-    if (!activeOverrideId) {
-      const { data, error } = await supabase
-        .from("day_overrides")
-        .insert({
-          station_id: stationName,
-          date,
-          note,
-        })
-        .select()
-        .single();
-
-      if (error || !data) {
-        console.error("Override konnte nicht angelegt werden:", error);
-        alert("Override konnte nicht gespeichert werden.");
-        return;
-      }
-
-      activeOverrideId = data.id;
-    } else {
-      const { error } = await supabase
-        .from("day_overrides")
-        .update({
-          station_id: stationName,
-          date,
-          note,
-        })
-        .eq("id", activeOverrideId);
-
-      if (error) {
-        console.error("Override konnte nicht aktualisiert werden:", error);
-        alert("Override konnte nicht gespeichert werden.");
-        return;
-      }
-    }
-
-    if (existingIds.length > 0) {
-      await supabase.from("override_shifts").delete().in("override_id", existingIds);
-    }
-
-    const duplicateIds = existingIds.filter((id) => id !== activeOverrideId);
-    if (duplicateIds.length > 0) {
-      await supabase.from("day_overrides").delete().in("id", duplicateIds);
-    }
-
-    if (validShifts.length > 0) {
-      const rows = validShifts.map((s) => ({
-        override_id: activeOverrideId,
-        name: s.name,
-        start_time: s.start_time,
-        end_time: s.end_time,
-        employee: s.employee ?? null,
-      }));
-
-      const { error } = await supabase.from("override_shifts").insert(rows);
-
-      if (error) {
-        console.error("Override-Schichten konnten nicht gespeichert werden:", error);
-        alert("Override-Schichten konnten nicht gespeichert werden.");
-        return;
-      }
-    }
-
-    assignmentsChanged();
-    onClose();
+  async function handleSave(remove = false) {
+    if (busy || !revision) return;
+    try {
+      const validShifts = remove ? [] : shifts.filter(s => s.start_time.trim() || s.end_time.trim() || s.employee).map(s => {
+        const start = normalizeTime(s.start_time), end = normalizeTime(s.end_time);
+        if (!start || !end || start === end || !s.name.trim()) throw new Error('Bitte für jede Schicht gültige, unterschiedliche Start- und Endzeiten und einen Namen eingeben.');
+        return { name: s.name.trim(), start_time: start, end_time: end, employee: s.employee ?? null };
+      });
+      if (new Set(validShifts.map(s => s.name)).size !== validShifts.length) throw new Error('Bitte jeder Schicht einen eindeutigen Namen geben.');
+      setBusy(true);
+      if (await writeSchedule('override', stationName, date, { note: remove ? '' : note, shifts: validShifts }, revision)) onClose();
+    } catch (error) { showSaveError(error); }
+    finally { setBusy(false); }
   }
 
   function getGroupedShifts() {
@@ -243,11 +141,14 @@ export default function OverridePanel({ date, stationName, onClose }: Props) {
     <div
       className="override-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!busy && e.target === e.currentTarget) onClose();
       }}
     >
       <div className="override-panel" onClick={(e) => e.stopPropagation()}>
         <h2 className="override-title">{date}</h2>
+        {loadError && <p role="alert">Laden fehlgeschlagen: {loadError}</p>}
+        {!revision && !loadError && <p>Lade gespeicherten Stand…</p>}
+        <fieldset disabled={busy || !revision} style={{ border: 0, padding: 0, minWidth: 0 }}>
 
         <label className="override-label">Notiz</label>
         <textarea
@@ -293,24 +194,26 @@ export default function OverridePanel({ date, stationName, onClose }: Props) {
                   </div>
 
                   <div className="shift-time-row">
-                    <input
+                    <TimeInput
                       className="shift-time-input"
                       value={shift.start_time}
-                      onChange={(e) =>
-                        updateShift(globalIndex, "start_time", e.target.value)
+                      onChange={(value) =>
+                        updateShift(globalIndex, "start_time", value)
                       }
-                      placeholder="Start"
+                      placeholder="Start, z. B. 530"
+                      aria-label={`${shift.name} Startzeit`}
                     />
 
                     <span>–</span>
 
-                    <input
+                    <TimeInput
                       className="shift-time-input"
                       value={shift.end_time}
-                      onChange={(e) =>
-                        updateShift(globalIndex, "end_time", e.target.value)
+                      onChange={(value) =>
+                        updateShift(globalIndex, "end_time", value)
                       }
-                      placeholder="Ende"
+                      placeholder="Ende, z. B. 1300"
+                      aria-label={`${shift.name} Endzeit`}
                     />
                   </div>
 
@@ -323,7 +226,7 @@ export default function OverridePanel({ date, stationName, onClose }: Props) {
                   >
                     <option value="">(kein Mitarbeiter)</option>
                     {employees.map((emp) => (
-                      <option key={emp.id} value={emp.name}>
+                      <option key={emp.id} value={emp.name ?? ""}>
                         {emp.name}
                       </option>
                     ))}
@@ -346,12 +249,14 @@ export default function OverridePanel({ date, stationName, onClose }: Props) {
           + Schicht hinzufügen
         </button>
 
+        </fieldset>
         <div className="override-actions">
-          <button className="override-cancel" type="button" onClick={onClose}>
+          <button type="button" disabled={busy || !revision} onClick={() => handleSave(true)}>Override entfernen</button>
+          <button className="override-cancel" type="button" disabled={busy} onClick={onClose}>
             Abbrechen
           </button>
 
-          <button className="override-save" type="button" onClick={handleSave}>
+          <button className="override-save" type="button" disabled={busy || !revision} onClick={() => handleSave()}>
             Speichern
           </button>
         </div>

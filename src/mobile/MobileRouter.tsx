@@ -103,7 +103,7 @@ export default function MobileRouter({
     );
   }, [stationName, extraEmployeeStations]);
 
-  const { hoursMap } = useAllMonthlyHours(
+  const { hoursMap, error: hoursError, loading: hoursLoading } = useAllMonthlyHours(
     stationName,
     mobileYear,
     mobileMonth,
@@ -299,8 +299,8 @@ export default function MobileRouter({
                       <strong>{employee.name ?? "Ohne Namen"}</strong>
 
                       <span>
-                        Stunden: {hours.toFixed(2)} / {max.toFixed(2)} ·{" "}
-                        {remaining.toFixed(2)} frei
+                        Stunden: {hoursError ? "Fehler beim Laden" : hoursLoading ? "…" : hours.toFixed(2)} / {max.toFixed(2)} ·{" "}
+                        {hoursError || hoursLoading ? "—" : remaining.toFixed(2)} frei
                       </span>
 
                       <span>

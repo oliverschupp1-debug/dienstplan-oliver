@@ -1,16 +1,17 @@
+import { readRows } from "./lib/readRows";
 // src/useOverrides.ts
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "./lib/supabaseClient";
 import { onAssignmentsChanged } from "./events";
 
 type OverrideDayRow = {
-  id: number;
+  id: string;
   date: string;
 };
 
 type OverrideShiftRow = {
   id: string;
-  override_id: number;
+  override_id: string;
   name: string;
   start_time: string;
   end_time: string;
@@ -39,28 +40,16 @@ export function useOverrides(stationId: string) {
 
     setLoading(true);
 
-    const { data: days, error: dayError } = await supabase
-      .from("day_overrides")
-      .select("id, date")
-      .eq("station_id", stationId);
-
-    if (dayError || !days || days.length === 0) {
-      setOverrides({});
-      setLoading(false);
-      return;
-    }
-
-    const overrideDays = days as OverrideDayRow[];
-    const ids = overrideDays.map((day) => day.id);
-
-    const { data: shifts, error: shiftError } = await supabase
-      .from("override_shifts")
-      .select("id, override_id, name, start_time, end_time, employee")
-      .in("override_id", ids);
-
-    if (shiftError) {
-      console.error("Fehler beim Laden der Override-Schichten:", shiftError);
-      setOverrides({});
+    let overrideDays: OverrideDayRow[];
+    const shifts: OverrideShiftRow[] = [];
+    try {
+      overrideDays = await readRows<OverrideDayRow>(supabase.from('day_overrides').select('id,date').eq('station_id', stationId).order('id'));
+      for (let offset = 0; offset < overrideDays.length; offset += 100) {
+        const ids = overrideDays.slice(offset, offset + 100).map(day => day.id);
+        shifts.push(...await readRows<OverrideShiftRow>(supabase.from('override_shifts').select('id,override_id,name,start_time,end_time,employee').in('override_id', ids).order('id')));
+      }
+    } catch (error) {
+      console.error('Overrides konnten nicht vollständig geladen werden:', error);
       setLoading(false);
       return;
     }
@@ -99,69 +88,6 @@ export function useOverrides(stationId: string) {
     };
   }, [load]);
 
-  async function saveOverride(date: string, shifts: OverrideShift[] | null) {
-    if (!stationId) return;
 
-    const iso = date.split("T")[0];
-
-    if (shifts === null) {
-      const { data: day } = await supabase
-        .from("day_overrides")
-        .select("id")
-        .eq("station_id", stationId)
-        .eq("date", iso)
-        .maybeSingle();
-
-      if (day?.id) {
-        await supabase
-          .from("override_shifts")
-          .delete()
-          .eq("override_id", day.id);
-      }
-
-      await supabase
-        .from("day_overrides")
-        .delete()
-        .eq("station_id", stationId)
-        .eq("date", iso);
-
-      await load();
-      return;
-    }
-
-    const { data: day, error: dayError } = await supabase
-      .from("day_overrides")
-      .upsert({ station_id: stationId, date: iso, note: "" })
-      .select()
-      .single();
-
-    if (dayError || !day) {
-      console.error("Override konnte nicht gespeichert werden:", dayError);
-      return;
-    }
-
-    const overrideId = day.id as number;
-
-    await supabase
-      .from("override_shifts")
-      .delete()
-      .eq("override_id", overrideId);
-
-    const rows =
-      shifts.map((shift) => ({
-        override_id: overrideId,
-        name: shift.name,
-        start_time: shift.start,
-        end_time: shift.end,
-        employee: shift.employee ?? null,
-      })) ?? [];
-
-    if (rows.length > 0) {
-      await supabase.from("override_shifts").insert(rows);
-    }
-
-    await load();
-  }
-
-  return { overrides, loading, reload: load, saveOverride };
+  return { overrides, loading, reload: load };
 }

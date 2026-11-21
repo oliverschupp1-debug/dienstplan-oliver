@@ -1,5 +1,5 @@
 import { useEmployees } from "../hooks/useEmployees";
-import { useMonthlyHours } from "../hooks/useMonthlyHours";
+import { useAllMonthlyHours } from "../hooks/useAllMonthlyHours";
 import "./HoursPanel.css";
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
 
 export default function HoursPanel({ stationId, year, month, onClose }: Props) {
   const { employees, loading: loadingEmp } = useEmployees(stationId);
+
+  const { hoursMap, loading, error } = useAllMonthlyHours(stationId, year, month, 0);
 
   if (loadingEmp) {
     return (
@@ -31,6 +33,7 @@ export default function HoursPanel({ stationId, year, month, onClose }: Props) {
         <button className="close-btn" onClick={onClose}>✕</button>
       </div>
 
+      {error && <p role="alert">Stunden konnten nicht geladen werden: {error}</p>}
       <table className="hours-table">
         <thead>
           <tr>
@@ -43,18 +46,13 @@ export default function HoursPanel({ stationId, year, month, onClose }: Props) {
 
         <tbody>
           {employees.map((emp) => {
-            const { hours, loading } = useMonthlyHours(
-              stationId,
-              emp.id,
-              year,
-              month
-            );
+            const hours = hoursMap[emp.id] ?? 0;
 
-            if (loading) {
+            if (loading || error) {
               return (
                 <tr key={emp.id}>
                   <td>{emp.name}</td>
-                  <td colSpan={3}>Berechne…</td>
+                  <td colSpan={3}>{error ? "Nicht verfügbar" : "Berechne…"}</td>
                 </tr>
               );
             }

@@ -1,3 +1,4 @@
+import { writeSchedule, showSaveError } from "../lib/scheduling";
 // src/calendar/MonthCalendar.tsx
 import React, { useEffect, useMemo, useState } from "react";
 import type { DragEvent } from "react";
@@ -33,13 +34,13 @@ type Employee = {
 };
 
 type DayOverride = {
-  id: number;
+  id: string;
   date: string;
   note: string | null;
 };
 
 type OverrideShift = {
-  override_id: number;
+  override_id: string;
   name: string;
   start_time: string;
   end_time: string;
@@ -126,7 +127,7 @@ export default function MonthCalendar({
 
   const overrideShiftsByDate = useMemo(() => {
     const map = new Map<string, OverrideShift[]>();
-    const dateByOverrideId = new Map<number, string>();
+    const dateByOverrideId = new Map<string, string>();
 
     for (const row of dayOverrides) {
       dateByOverrideId.set(row.id, row.date);
@@ -394,34 +395,16 @@ export default function MonthCalendar({
       return;
     }
 
-    const { error } = await supabase.from("assignments").insert({
-      station_id: stationId,
-      date: iso,
-      shift_name: shiftName,
-      employee_id: employeeId,
-    });
-
-    if (error) {
-      console.error("Assignment konnte nicht gespeichert werden:", error);
-      alert("Mitarbeiter konnte nicht eingeplant werden.");
-      return;
-    }
-
-    assignmentsChanged();
+    try { await writeSchedule('assign', stationId, iso, { shift_name: shiftName, employee_id: employeeId }); }
+    catch (error) { showSaveError(error); }
   }
 
   async function removeAssignment(id: string) {
-    if (role === "employee") return;
-
-    const { error } = await supabase.from("assignments").delete().eq("id", id);
-
-    if (error) {
-      console.error("Assignment konnte nicht gelöscht werden:", error);
-      alert("Mitarbeiter konnte nicht aus dem Plan entfernt werden.");
-      return;
-    }
-
-    assignmentsChanged();
+    if (role !== 'admin' && role !== 'planner') return;
+    const row = assignments.find(a => a.id === id);
+    if (!row) return;
+    try { await writeSchedule('remove', stationId, row.date, { id }); }
+    catch (error) { showSaveError(error); }
   }
 
   function handleDrop(e: DragEvent<HTMLDivElement>, iso: string, shiftName: string) {

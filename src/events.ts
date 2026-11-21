@@ -4,7 +4,7 @@ const listeners = new Set<Listener>();
 
 export function onAssignmentsChanged(fn: Listener) {
   listeners.add(fn);
-  return () => listeners.delete(fn);
+  return () => { listeners.delete(fn); };
 }
 
 export function assignmentsChanged() {

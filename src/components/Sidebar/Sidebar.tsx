@@ -147,7 +147,7 @@ export default function Sidebar({
     };
   }, [reload]);
 
-  const { hoursMap } = useAllMonthlyHours(
+  const { hoursMap, error: hoursError, loading: hoursLoading } = useAllMonthlyHours(
     showEmployeeList ? effectiveStationId : null,
     year,
     month,
@@ -426,7 +426,7 @@ export default function Sidebar({
 
                     <div className="employee-hours">
                       <span>
-                        {hours.toFixed(2)} / {max.toFixed(2)} Std
+                        {hoursError ? "Fehler beim Laden" : hoursLoading ? "…" : hours.toFixed(2)} / {max.toFixed(2)} Std
                       </span>
 
                       <span
@@ -434,7 +434,7 @@ export default function Sidebar({
                           remaining < 0 ? "hours-over" : "hours-under"
                         }
                       >
-                        {remaining.toFixed(2)} frei
+                        {hoursError || hoursLoading ? "—" : remaining.toFixed(2)} frei
                       </span>
                     </div>
 
