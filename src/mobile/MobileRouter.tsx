@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useAppStore } from "../store/useAppStore";
@@ -231,6 +232,7 @@ export default function MobileRouter({
 
       {isAdmin && (
         <div className="mobile-station-select-wrap">
+          <Link className="print-btn" style={{display:"inline-block",marginBottom:12,textDecoration:"none"}} to="/schichtmodelle">Schichtmodelle verwalten</Link>
           <label className="mobile-station-label">Station</label>
 
           <select

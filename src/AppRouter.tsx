@@ -1,6 +1,6 @@
 // src/AppRouter.tsx
 import { useEffect, useState } from "react";
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { useAppStore } from "./store/useAppStore";
 import AppShell from "./layout/AppShell";
@@ -25,7 +25,6 @@ function isValidRole(role: unknown): role is AppRole {
 }
 
 export default function AppRouter() {
-  const appRole = useAppStore(s => s.role);
   const { user, loading: authLoading } = useAuth();
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -98,7 +97,6 @@ export default function AppRouter() {
 
   return (
     <ShiftModelsGate key={user.id}><BrowserRouter>
-      {appRole === "admin" && <nav className="model-admin-nav"><Link to="/schichtmodelle">Schichtmodelle verwalten</Link></nav>}
       <Routes>
         <Route path="/schichtmodelle" element={<ShiftModelAdmin />} />
         <Route path="/" element={<AppShell />} />

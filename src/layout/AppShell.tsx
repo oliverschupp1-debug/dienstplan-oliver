@@ -1,4 +1,5 @@
 // src/layout/AppShell.tsx
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useTheme } from "../theme/ThemeProvider";
 import { useStations } from "../hooks/useStations";
@@ -103,6 +104,7 @@ export default function AppShell() {
         </div>
 
         <div className="topbar-actions">
+          {role === "admin" && <Link className="print-btn" style={{textDecoration:"none"}} to="/schichtmodelle">Schichtmodelle</Link>}
           <button className="print-btn" onClick={() => window.print()}>
             Drucken / PDF
           </button>
