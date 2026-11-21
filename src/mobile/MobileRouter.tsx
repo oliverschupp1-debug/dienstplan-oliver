@@ -14,6 +14,7 @@ import MobileMonthViewEmployee from "./MobileMonthViewEmployee";
 
 import MobileNavBar from "./MobileNavBar";
 import "./MobileEmployeePanel.css";
+import "./MobileStationSelect.css";
 
 type Station = {
   id: string;
@@ -233,10 +234,11 @@ export default function MobileRouter({
       {isAdmin && (
         <div className="mobile-station-select-wrap">
           <Link className="print-btn" style={{display:"inline-block",marginBottom:12,textDecoration:"none"}} to="/schichtmodelle">Schichtmodelle verwalten</Link>
-          <label className="mobile-station-label">Station</label>
+          <label className="mobile-station-label" htmlFor="mobile-station">Station</label>
 
           <select
             className="mobile-station-select"
+            id="mobile-station"
             value={stationName}
             onChange={(event) => onStationChange(event.target.value)}
           >
