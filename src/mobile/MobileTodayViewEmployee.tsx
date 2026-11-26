@@ -1,3 +1,4 @@
+import { sortDisplayShifts } from "../utils/sortDisplayShifts";
 import { useMemo } from "react";
 import { useAssignments } from "../useAssignments";
 import { useOverrides } from "../useOverrides";
@@ -77,13 +78,13 @@ function StationDay({
 
   const shiftList = useMemo(() => {
     if (overrideShifts && overrideShifts.length > 0) {
-      return overrideShifts.map((shift) => ({
+      return sortDisplayShifts(overrideShifts.map((shift) => ({
         name: shift.name,
         start: shift.start,
         end: shift.end,
         employee: shift.employee ?? null,
         isOverride: true,
-      }));
+      })));
     }
 
     const baseShifts =
@@ -95,11 +96,11 @@ function StationDay({
         ? model.saturday
         : model.weekdays;
 
-    return baseShifts.map((shift) => ({
+    return sortDisplayShifts(baseShifts.map((shift) => ({
       ...shift,
       employee: null,
       isOverride: false,
-    }));
+    })));
   }, [overrideShifts, holidayName, weekdayIndex, model]);
 
   function getEmployeeName(employeeId: string) {
